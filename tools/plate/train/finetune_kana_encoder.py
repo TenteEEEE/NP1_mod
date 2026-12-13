@@ -1,4 +1,14 @@
-"""Train a kana classifier on local plate caches and rendered plates."""
+"""Train a kana classifier on local plate caches and rendered plates.
+
+The encoder starts from the r4 OCR model. To build the engine's kana field reader:
+
+  python tools/plate/train/finetune_kana_encoder.py --cache real=DATA/real.npz --crop runtime --out OUT/runtime
+  python tools/plate/train/convert_field_reader.py --candidate OUT/runtime --stem kana-reader \
+    --heads 1 --classes 43 --simplify --out OUT/ocr-kana.tflite
+
+Then set file, sha256, rect [0, 0.45, 0.23, 0.9], headSizes [43] and soloThreshold under
+ocr.fieldReaders.kana in plate-model.json. Images and labels stay out of the repository.
+"""
 import argparse
 from collections import Counter, defaultdict
 import json

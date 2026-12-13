@@ -426,8 +426,12 @@
     "rereadNarrowCoolCrops": true,
     "rereadCrowdedWarmCrops": true,
     "textOcr": {
-      "file": "ppocrv6s_r4_rec.onnx",
-      "sha256": "88479856b8ceb71f60c5e24470337c38773798736281c8af26c83428b9a5d4c0",
+      "file": "ppocrv6s_r5_top.onnx",
+      "sha256": "d58c7e758a8f20cd79ac392b48a49c2e55c61f527376a7592a181717ddcb2a91",
+      "kanaModel": {
+        "file": "ppocrv6s_r4_rec.onnx",
+        "sha256": "88479856b8ceb71f60c5e24470337c38773798736281c8af26c83428b9a5d4c0"
+      },
       "dictionary": "ppocrv5_r2-dictionary.json",
       "dictionarySha256": "44a29474b35f02772248f5395a8402d542f206bf30918e96070a663a58edc970",
       "regionThreshold": 0.6,
@@ -500,13 +504,13 @@
         "models": [
           {
             "width": 128,
-            "file": "ppocrv6s_r4_w128.tflite",
-            "sha256": "a72134b0b2fd7fe70a6195c258c2f452243fffa2d8044ac4476f33866bec5630"
+            "file": "ppocrv6s_r5_top_w128.tflite",
+            "sha256": "8b563055755bde444c84408c6a48648e354ab197f2fbb217a4b1db2d5c67d7c0"
           },
           {
             "width": 256,
-            "file": "ppocrv6s_r4_w256.tflite",
-            "sha256": "2b3ba5378e1e38517d9bfeaa48607fb430cea9e5f559d5156a951ad2c5835184"
+            "file": "ppocrv6s_r5_top_w256.tflite",
+            "sha256": "80f76316d1cb95d9d0b3e4e35092cb5010e99d30ae4a2e1a965cfbf2db6bd32f"
           }
         ],
         "precisionLossAllowed": true

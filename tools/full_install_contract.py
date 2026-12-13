@@ -19,6 +19,7 @@ REQUIRED_RUNTIME = (
     "plate/models/ocr-classification.tflite",
     "plate/models/ppocrv6_rec.onnx",
     "plate/models/ppocrv6s_r4_rec.onnx",
+    "plate/models/ppocrv6s_r5_top.onnx",
     "plate/models/plate-model.json",
 )
 
