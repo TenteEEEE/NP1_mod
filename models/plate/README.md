@@ -1,6 +1,6 @@
-# NumberShare v11 / top-row r5（numbershare-reader-v11-top-r5）
+# NumberShare v11 / r5（numbershare-reader-v11-r5）
 
-上段（地名・分類番号）を `ppocrv6s_r5_top.onnx`（GPU用 `ppocrv6s_r5_top_w128.tflite` / `ppocrv6s_r5_top_w256.tflite`）で読みます。r4と同じ構成で、人手で確認した実写の切り出しを加えて追加学習し、上段用の出力層をデータ源ごとの文字頻度を補正して学習し直したものです。かなは引き続き r4（`textOcr.kanaModel`）と `ocr-kana.tflite` で読みます。
+上段（地名・分類番号）とかなを `ppocrv6s_r5_rec.onnx`（GPU用 `ppocrv6s_r5_w128.tflite` / `ppocrv6s_r5_w256.tflite`）で読みます。特徴抽出器はr4のままで、出力層だけを学習し直したものです。上段は人手で確認した実写の正解と、それで追加学習しデータ源ごとの文字頻度を補正した教師モデルから学び、かなはr4の出力を保つように学んでいます。かなは引き続き `ocr-kana.tflite` も併用します。
 
 # NumberShare v7 / low-resolution v6s（numbershare-reader-v7-lowres-v6s）
 

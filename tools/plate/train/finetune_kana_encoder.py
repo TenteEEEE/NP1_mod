@@ -1,6 +1,6 @@
 """Train a kana classifier on local plate caches and rendered plates.
 
-The encoder starts from the r4 OCR model. To build the engine's kana field reader:
+The encoder starts from the r4 encoder inside ppocrv6s_r5_rec.onnx (r5 keeps it unchanged). To build the engine's kana field reader:
 
   python tools/plate/train/finetune_kana_encoder.py --cache real=DATA/real.npz --crop runtime --out OUT/runtime
   python tools/plate/train/convert_field_reader.py --candidate OUT/runtime --stem kana-reader \

@@ -1043,17 +1043,6 @@ class TextOCR {
         (config.contains("numberVetoScore") && !(number_veto_score_ >= 0.0 && number_veto_score_ <= number_score_)))
       throw std::runtime_error("invalid numberOverrideConfidence or numberVetoScore");
     main_.bilinear = config.value("sampling", std::string("nearest")) == "bilinear";
-    if (config.contains("kanaModel")) {
-      // A separate recognizer for the kana crops; the top row keeps the main model.
-      const auto& spec = config.at("kanaModel");
-      const auto path = (std::filesystem::path(model_dir) / spec.at("file").get<std::string>()).string();
-      verify_sha256(path, spec.at("sha256").get<std::string>());
-      kana_rec_ = std::make_unique<Recognizer>();
-      kana_rec_->open(*env_, threads_, path);
-      kana_rec_->dictionary = main_.dictionary;
-      kana_rec_->bilinear = main_.bilinear;
-      kana_rec_->pad_widths = main_.pad_widths;
-    }
     kana_rects_ = config.contains("kanaRects") ? parse_rects(config.at("kanaRects"))
                                                : std::vector<Rect>{{{.02, .52, .195, .84}}, {{.015, .47, .215, .88}}, {{.04, .42, .18, .95}}};
     if (number_check_ && config.contains("numberModel")) {
@@ -1554,14 +1543,14 @@ class TextOCR {
         number_done = true;
       }
       if (min_confidence_ <= 0.0f || serial_confidence >= min_confidence_) {
-        kana_match = lex(kana_rec(), frame, W, H, box, kana_rects_, kana_lexicon_, kana, kana_threshold_);
+        kana_match = lex(main_, frame, W, H, box, kana_rects_, kana_lexicon_, kana, kana_threshold_);
       }
       region_match = region_future.get();
     } else
 #endif
     {
       region_match = lex(main_, frame, W, H, box, region_rects, region_lexicon_, "", region_threshold_);
-      kana_match = lex(kana_rec(), frame, W, H, box, kana_rects_, kana_lexicon_, kana, kana_threshold_);
+      kana_match = lex(main_, frame, W, H, box, kana_rects_, kana_lexicon_, kana, kana_threshold_);
       if (!number_done) {
         resolve_number();
         number_done = true;
@@ -1851,7 +1840,7 @@ class TextOCR {
   std::string kana_context(const uint8_t* frame, int W, int H, const Box& box, const std::string& serial,
                            const std::vector<std::array<double, 4>>& rects) {
     auto decode = [&](const std::array<double, 4>& rect) {
-      OCRText value = text(kana_rec(), frame, W, H, box, rect);
+      OCRText value = text(main_, frame, W, H, box, rect);
       if (value.tokens.empty()) return std::string{};
       std::string first = canonical_token(value.tokens[0], true);
       if (!kana_.count(first) || value.scores[0] < .95f || !serial_text(join_tokens(value.tokens, 1), serial)) return std::string{};
@@ -1880,8 +1869,6 @@ class TextOCR {
 
   std::unique_ptr<Ort::Env> env_;
   Recognizer main_;
-  std::unique_ptr<Recognizer> kana_rec_;  // textOcr.kanaModel; kana crops use main_ when absent
-  Recognizer& kana_rec() { return kana_rec_ ? *kana_rec_ : main_; }
   std::unique_ptr<Recognizer> number_;
   Recognizer* failed_rec_ = nullptr;
   const int threads_;

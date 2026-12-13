@@ -18,7 +18,8 @@ KANA = plates.KANA
 KANA_RECT = (0.0, 0.45, 0.23, 0.90)
 RUNTIME_SIZE = (48, 40)
 ANDROID_RECT = (.015, .40, .255, .95)
-DEFAULT_ONNX = 'models/plate/ppocrv6s_r4_rec.onnx'
+DEFAULT_ONNX = 'models/plate/ppocrv6s_r5_rec.onnx'
+FEATURE = 'p2o.pd_op.transpose.8.0'  # encoder output (N,T,120), input of the CTC projection linear_8
 
 
 def device(name='auto'):
@@ -27,9 +28,12 @@ def device(name='auto'):
     return torch.device('mps' if torch.backends.mps.is_available() else 'cuda' if torch.cuda.is_available() else 'cpu')
 
 
-def patched_onnx(path=DEFAULT_ONNX):
-    """r4 ONNX with its three SAME_UPPER 2x2 ops rewritten as explicit Pad, which onnx2torch can convert."""
+def patched_onnx(path=DEFAULT_ONNX, encoder_only=False):
+    """Recognizer ONNX with its three SAME_UPPER 2x2 ops rewritten as explicit Pad, which onnx2torch can convert."""
     model = onnx.load(path)
+    if encoder_only:
+        model.graph.output.append(helper.make_tensor_value_info(FEATURE, onnx.TensorProto.FLOAT, None))
+        model = onnx.utils.Extractor(model).extract_model(['x'], [FEATURE])
     graph = model.graph
     nodes = []
     count = 0
@@ -54,17 +58,12 @@ def patched_onnx(path=DEFAULT_ONNX):
 
 
 def load_r4_encoder(path=DEFAULT_ONNX):
-    """Trainable r4 recognizer cut before the CTC projection: (N,3,48,W) -> (N,T,120)."""
-    model = convert(patched_onnx(path))
+    """Trainable recognizer encoder (shared by r4 and r5), cut before the CTC projection: (N,3,48,W) -> (N,T,120)."""
+    model = convert(patched_onnx(path, encoder_only=True))
     for name, value in list(model.initializers.named_buffers(recurse=False)):
         if value.dtype.is_floating_point and value.ndim and value.numel() > 1000:
             delattr(model.initializers, name)
             model.initializers.register_parameter(name, nn.Parameter(value.clone()))
-    output = next(n for n in model.graph.nodes if n.op == 'output')
-    mat = next(n for n in reversed(list(model.graph.nodes)) if 'mat_mul' in n.name)
-    output.args = (mat.args[0],)
-    model.graph.eliminate_dead_code()
-    model.recompile()
     return model
 
 
