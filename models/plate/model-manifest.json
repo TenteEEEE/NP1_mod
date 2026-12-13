@@ -1,15 +1,15 @@
 {
-  "version": "numbershare-reader-v9-optional-field-refinement",
+  "version": "numbershare-reader-v10-kana-encoder",
   "files": {
     "detector.tflite": "1bb19cc7a0a5d965e165f31343aac89ab66c71066ff4e115894ccd709ec68c69",
     "ocr.tflite": "7addf80708a946b80b303028361f50cc850057490974e37f5e4d94cb8468dbd4",
-    "ocr-kana.tflite": "6d8a4fc8450451e2f9fa45865a6e61d2d2186df90db2564dfd52a1e4e692565f",
+    "ocr-kana.tflite": "a95f7b2ee320fb44d506ee766066bf6d403e77dda730b433fbad6f4063fbd8b3",
     "ocr-classification.tflite": "3d9291f9383c711c105617f0ca4462b442a247c1b9232fd3fd92a4c8a8650acf",
     "ppocrv6_rec.onnx": "9c09abf0957f7968c7586464b7397b84ad2387a0497a351af40e9acc71b673ba",
     "ppocrv6_rec_np1_int8.onnx": "a5e36a46c48ce2d6edf3995e8118d689b35eacb71afaf4754ea491c19af9eceb",
     "ppocrv6_rec_np1_w8.mnn": "78456d902baf46e0358c51b515e420544af3a95aa8ef0b8a5a1909a60757b5db",
     "ppocr-dictionary.json": "b50d01361bea9087ccb896a6381c1a8334e2af14ae0f1036571bd06cdc3832bf",
-    "plate-model.json": "994b7552cd927be5a69863908e84997843fe17053cc1f44bfbe976ef4b18f050",
+    "plate-model.json": "1b94d85603224fef0efba85bdd153af0a657625f7dc5e1266644d0cf60185488",
     "ppocrv5_r2-dictionary.json": "44a29474b35f02772248f5395a8402d542f206bf30918e96070a663a58edc970",
     "ppocrv6s_r4_rec.onnx": "88479856b8ceb71f60c5e24470337c38773798736281c8af26c83428b9a5d4c0",
     "ppocrv6s_r4_w128.tflite": "a72134b0b2fd7fe70a6195c258c2f452243fffa2d8044ac4476f33866bec5630",

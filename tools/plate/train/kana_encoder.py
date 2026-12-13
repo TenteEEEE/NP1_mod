@@ -16,6 +16,8 @@ import plates
 
 KANA = plates.KANA
 KANA_RECT = (0.0, 0.45, 0.23, 0.90)
+RUNTIME_SIZE = (48, 40)
+ANDROID_RECT = (.015, .40, .255, .95)
 DEFAULT_ONNX = 'models/plate/ppocrv6s_r4_rec.onnx'
 
 
@@ -40,7 +42,8 @@ def patched_onnx(path=DEFAULT_ONNX):
             out = node.input[0] + '_padded_' + node.name
             pads = helper.make_tensor(out + '_pads', onnx.TensorProto.INT64, [8], [0, 0, 0, 0, 0, 0, 1, 1])
             graph.initializer.append(pads)
-            nodes.append(helper.make_node('Pad', [node.input[0], pads.name], [out], mode='edge' if node.op_type == 'MaxPool' else 'constant'))
+            # Zero padding is exact here: the Conv padding is zero and the MaxPool input is a ReLU output (>= 0).
+            nodes.append(helper.make_node('Pad', [node.input[0], pads.name], [out], mode='constant'))
             node.input[0] = out
             count += 1
         nodes.append(node)
@@ -105,6 +108,27 @@ class KanaNet(nn.Module):
         return self.fc(torch.cat([z.mean(1), z.amax(1)], 1))
 
 
+class RuntimeKana(nn.Module):
+    """Engine field-reader format: NCHW RGB in [0, 1] at RUNTIME_SIZE, 43 logits with a fixed blank first.
+    Written with 4-D concatenations only so the TFLite GPU delegate can run the whole graph."""
+    def __init__(self, net):
+        super().__init__()
+        self.net = net
+        linear = net.fc[-1]
+        self.register_buffer('weight', torch.cat([torch.zeros_like(linear.weight[:1]), linear.weight.detach()]))
+        self.register_buffer('bias', torch.cat([torch.full_like(linear.bias[:1], -20.), linear.bias.detach()]))
+
+    @staticmethod
+    def preprocess(x):
+        x = torch.cat([x[..., :1]] * 24 + [x] + [x[..., -1:]] * 24, 3)
+        return torch.nn.functional.pad((x - .5) / .5, (0, 24, 0, 0))
+
+    def forward(self, x):
+        z = self.net.proj(self.net.enc(self.preprocess(x)).float()).unsqueeze(1)
+        h = self.net.fc[0](torch.cat([z.mean(2, keepdim=True), z.amax(2, keepdim=True)], 3))
+        return torch.nn.functional.linear(h, self.weight, self.bias).reshape(-1, len(KANA) + 1)
+
+
 def order_quad(q):
     q = np.asarray(q, np.float32)
     s, d = q.sum(1), q[:, 1] - q[:, 0]
@@ -154,6 +178,25 @@ def kana_view(img, quad, px, rng):
     s = min(1.0, px / plate_width(quad))
     lr = degrade_scene(img, s, rng)
     return pad_kana(rect_crop(lr, jitter_box(quad, s, rng), KANA_RECT))
+
+
+def sample_rect(img, box, rect, size, interpolation, border=cv2.BORDER_CONSTANT):
+    x0, y0, x1, y1 = box
+    h, w = size
+    xs = x0 + (rect[0] + (np.arange(w, dtype=np.float32) + .5) * (rect[2] - rect[0]) / w) * (x1 - x0) - .5
+    ys = y0 + (rect[1] + (np.arange(h, dtype=np.float32) + .5) * (rect[3] - rect[1]) / h) * (y1 - y0) - .5
+    mx, my = np.meshgrid(xs, ys)
+    return cv2.remap(img, mx, my, interpolation, borderMode=border, borderValue=(114, 114, 114))
+
+
+def runtime_view(img, quad, px, rng, rect=KANA_RECT):
+    s = min(1.0, px / plate_width(quad))
+    lr = degrade_scene(img, s, rng)
+    box = jitter_box(quad, s, rng)
+    if rng.rand() < .3:
+        rect = ANDROID_RECT
+    interpolation = cv2.INTER_LINEAR if rng.rand() < .5 else cv2.INTER_NEAREST
+    return cv2.cvtColor(sample_rect(lr, box, rect, RUNTIME_SIZE, interpolation), cv2.COLOR_BGR2RGB)
 
 
 def to_input(im, width=112):

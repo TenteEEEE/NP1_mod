@@ -11,7 +11,7 @@ import torch
 from torch import nn
 from torch.nn import functional as F
 
-from kana_encoder import DEFAULT_ONNX, KANA, KanaNet, device, kana_view, load_cache, plate_width, renders, to_input
+from kana_encoder import DEFAULT_ONNX, KANA, KanaNet, RuntimeKana, device, kana_view, load_cache, plate_width, renders, runtime_view, to_input
 
 
 def sampling(rows, sources, shares):
@@ -57,6 +57,7 @@ def main():
     ap.add_argument('--encoder-lr', type=float, default=1e-4)
     ap.add_argument('--head-lr', type=float, default=3e-3)
     ap.add_argument('--freeze-encoder', action='store_true')
+    ap.add_argument('--crop', choices=['quad', 'runtime'], default='quad')
     ap.add_argument('--out', required=True)
     ap.add_argument('--onnx', default=DEFAULT_ONNX)
     ap.add_argument('--device', default='auto')
@@ -102,9 +103,14 @@ def main():
             w = plate_width(quad)
             for _ in range(2):
                 px = w if rng.rand() < .2 or w < 48 else rng.uniform(min(34, min(150, w)), min(150, w))
-                views.append(to_input(kana_view(img, quad, px, rng)))
+                if a.crop == 'runtime':
+                    views.append(runtime_view(img, quad, px, rng).transpose(2, 0, 1).astype(np.float32) / 255)
+                else:
+                    views.append(to_input(kana_view(img, quad, px, rng)))
         x = torch.from_numpy(np.stack(views)).to(dev)
         labels = torch.from_numpy(y[idx]).repeat_interleave(2).to(dev)
+        if a.crop == 'runtime':
+            x = RuntimeKana.preprocess(x)
         loss = F.cross_entropy(net(x), labels, label_smoothing=.05)
         opt.zero_grad()
         loss.backward()
@@ -126,6 +132,17 @@ def main():
     actual = session.run(None, {'x': x.numpy()})[0]
     np.testing.assert_allclose(actual, expected, atol=1e-4, rtol=0)
     print(f'ONNX parity max abs error: {np.max(np.abs(actual - expected)):.8g}', flush=True)
+    if a.crop == 'runtime':
+        runtime = RuntimeKana(net).eval()
+        sample = torch.zeros(1, 3, 48, 40)
+        with torch.no_grad():
+            torch.onnx.export(runtime, sample, str(out / 'kana-reader.onnx'), input_names=['image'], output_names=['logits'], opset_version=17, dynamo=False)
+        calibration_rng = np.random.RandomState(812)
+        calibration = []
+        for img, quad, _, _, _ in renders(256, 812):
+            px = calibration_rng.uniform(34, 150)
+            calibration.append(runtime_view(img, quad, px, calibration_rng).astype(np.float32) / 255)
+        np.save(out / 'calibration.npy', np.stack(calibration))
 
 
 if __name__ == '__main__':

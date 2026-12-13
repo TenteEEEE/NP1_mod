@@ -356,16 +356,17 @@
     "fieldReaders": {
       "kana": {
         "file": "ocr-kana.tflite",
-        "sha256": "6d8a4fc8450451e2f9fa45865a6e61d2d2186df90db2564dfd52a1e4e692565f",
+        "sha256": "a95f7b2ee320fb44d506ee766066bf6d403e77dda730b433fbad6f4063fbd8b3",
         "rect": [
-          -0.02,
-          0.35,
-          0.25,
-          1.03
+          0.0,
+          0.45,
+          0.23,
+          0.9
         ],
         "headSizes": [
           43
-        ]
+        ],
+        "soloThreshold": 0.8
       },
       "classification": {
         "file": "ocr-classification.tflite",

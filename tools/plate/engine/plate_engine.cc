@@ -80,7 +80,7 @@ struct Head {
 };
 
 struct Config {
-  float score = 0.4f, iou = 0.5f, margin = 0.06f, field_threshold = 0.6f;
+  float score = 0.4f, iou = 0.5f, margin = 0.06f, field_threshold = 0.6f, kana_solo = 2.f;
   float region_threshold = 0.6f, kana_threshold = 0.6f;
   int max_plates = 4, min_width = 24;
   std::array<int, 4> roi{0, 0, 1920, 1080};
@@ -1578,8 +1578,6 @@ class TextOCR {
       field_scores[2] = std::max({field_scores[2], trained_kana.confidence,
                                   static_cast<float>(kana_match.text == kana ? kana_match.likelihood : 0.)});
       field_proofs[2] = true;
-    } else if (kana.empty() && trained_kana.confidence >= .98f && trained_kana.text == base_kana.text) {
-      kana = trained_kana.text;
     }
     const bool class_aux_base = !trained_class.text.empty() && trained_class.text == base_class.text &&
       trained_class.confidence >= .92f && base_class.confidence >= .80f;
@@ -3058,12 +3056,21 @@ class Engine {
     if (text_ocr_ && refine) {
       const auto text_start = ProfileClock::now();
       const double auxiliary_before_refine = profile ? profile->auxiliary_ocr : 0;
+      std::optional<Choice> trained_kana;
       auto reading = text_ocr_->refine(f, W, H, b, base_class, base_kana, base_serial,
-                                       [&] { return auxiliary(aux_kana_.get()); },
+                                       [&] { return *(trained_kana = auxiliary(aux_kana_.get())); },
                                        [&] { return auxiliary(aux_class_.get()); }, profile, number_only,
                                        field_scores, field_proofs);
       if (profile) profile->text += elapsed_ms(text_start) - (profile->auxiliary_ocr - auxiliary_before_refine);
-      return verified(std::move(reading));
+      // The trained kana reader alone may fill or replace an unproven kana.
+      if (trained_kana && !trained_kana->text.empty() && trained_kana->confidence >= cfg_.kana_solo && !field_proofs[2]) {
+        reading["kana"] = trained_kana->text;
+        field_scores[2] = trained_kana->confidence;
+      }
+      auto result = verified(std::move(reading));
+      if (evidence && trained_kana)
+        (*evidence)["auxKana"] = {{"kana", trained_kana->text}, {"confidence", trained_kana->confidence}};
+      return result;
     }
     if (!refine) {
       auxiliary(aux_kana_.get());
@@ -3172,6 +3179,7 @@ Config load_config(const std::string& path) {
   if (!(c.ocr_min_detection_score >= 0.f && c.ocr_min_detection_score <= 1.f))
     throw std::runtime_error("minDetectionScore must be between 0 and 1");
   c.field_readers = o.value("fieldReaders", json::object());
+  if (c.field_readers.contains("kana")) c.kana_solo = c.field_readers["kana"].value("soloThreshold", c.kana_solo);
   c.numeric_verifier = o.value("numericVerifier", json::object());
   c.legacy_ocr = o.value("legacyOcr", json::object());
   c.fused_numeric_graph = o.value("fusedNumericGraph", std::string{});
