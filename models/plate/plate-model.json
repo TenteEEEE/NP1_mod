@@ -453,9 +453,9 @@
             0.37
           ]
         ],
-        "posterior": 0.9,
+        "posterior": 0.99,
         "gap": 4,
-        "maxCostPerCharacter": 4,
+        "maxCostPerCharacter": 2.0,
         "classMinimum": 0.8,
         "classShare": 0.8,
         "fillClass": true,

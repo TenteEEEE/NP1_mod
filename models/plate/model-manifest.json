@@ -9,7 +9,7 @@
     "ppocrv6_rec_np1_int8.onnx": "a5e36a46c48ce2d6edf3995e8118d689b35eacb71afaf4754ea491c19af9eceb",
     "ppocrv6_rec_np1_w8.mnn": "78456d902baf46e0358c51b515e420544af3a95aa8ef0b8a5a1909a60757b5db",
     "ppocr-dictionary.json": "b50d01361bea9087ccb896a6381c1a8334e2af14ae0f1036571bd06cdc3832bf",
-    "plate-model.json": "1f437af46340e2107442d8aaee937f0f3c8c36a569d6a147b9d632ce5ee0e7d0",
+    "plate-model.json": "a1e4def6f9483c9ab2c518ac2b8965404d9c36204a0a1fd578a081ce2aaa966e",
     "ppocrv5_r2-dictionary.json": "44a29474b35f02772248f5395a8402d542f206bf30918e96070a663a58edc970",
     "ppocrv6s_r5_rec.onnx": "934941c9ca15e7b5257ac017756863c0dac33bf0ad7e9ddc18c1248d2002e137",
     "ppocrv6s_r5_w128.tflite": "b86e7d0e00c7701181c9c5ff04b7bc2aed9d3994a91dd485d1350740c8ae5cc6",
